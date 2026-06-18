@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>イオン結合カード</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .info-area {
+            display: flex;
+            gap: 20px;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #34495e;
+            font-weight: bold;
+        }
+
+        .current-charge {
+            color: #e67e22;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 110px);
+            gap: 12px;
+            margin-bottom: 20px;
+            perspective: 1000px;
+        }
+
+        .card {
+            width: 110px;
+            height: 110px;
+            background-color: #3498db;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: transparent;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            
+            transition: transform 0.4s, background-color 0.2s;
+            transform-style: preserve-3d;
+            position: relative;
+            
+            text-align: center;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        .card sup {
+            font-size: 0.75rem;
+            vertical-align: super;
+            line-height: 0;
+            color: inherit;
+        }
+        .card sub {
+            font-size: 0.75rem;
+            vertical-align: sub;
+            line-height: 0;
+            color: inherit;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .card.flipped {
+            background-color: #fff;
+            border: 2px solid #3498db;
+            transform: rotateY(180deg);
+            cursor: default;
+        }
+
+        .card.flipped .content {
+            color: inherit;
+            transform: rotateY(180deg);
+        }
+
+        /* 価数別のスタイリッシュな色分け */
+        .card.cation1 { color: #e74c3c; border-color: #e74c3c; } 
+        .card.cation2 { color: #e67e22; border-color: #e67e22; } 
+        .card.cation3 { color: #9b59b6; border-color: #9b59b6; } 
+        .card.anion1  { color: #2ecc71; border-color: #2ecc71; }  
+        .card.anion2  { color: #16a085; border-color: #16a085; }  
+        .card.anion3  { color: #2980b9; border-color: #2980b9; }  
+
+        .card.matched {
+            background-color: #ecf0f1;
+            color: #bdc3c7 !important;
+            border: 2px solid #bdc3c7;
+            cursor: default;
+            transform: rotateY(180deg);
+        }
+        .card.matched .content {
+            color: #bdc3c7 !important;
+            transform: rotateY(180deg);
+        }
+
+        button {
+            padding: 10px 25px;
+            font-size: 1rem;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 3px 0 #27ae60;
+        }
+
+        button:hover {
+            background-color: #27ae60;
+        }
+
+        @media (max-width: 740px) {
+            .grid { grid-template-columns: repeat(4, 110px); }
+        }
+        @media (max-width: 500px) {
+            .grid { grid-template-columns: repeat(3, 100px); }
+            .card { width: 100px; height: 100px; font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>イオン結合カード</h1>
+    
+    <div class="info-area">
+        <div>経過ターン数: <span id="turns">0</span></div>
+        <div>現在の合計電気量: <span id="charge" class="current-charge">0</span></div>
+    </div>
+    
+    <div class="grid" id="card-grid"></div>
+
+    <button onclick="resetGame()">ゲームをリセット</button>
+
+    <script>
+        const cardsData = [
+            // Al3+ × 2枚
+            { text: 'Al<sup>3+</sup>', name: 'Al', value: 3, class: 'cation3' },
+            { text: 'Al<sup>3+</sup>', name: 'Al', value: 3, class: 'cation3' },
+            
+            // Mg2+ × 4枚
+            { text: 'Mg<sup>2+</sup>', name: 'Mg', value: 2, class: 'cation2' },
+            { text: 'Mg<sup>2+</sup>', name: 'Mg', value: 2, class: 'cation2' },
+            { text: 'Mg<sup>2+</sup>', name: 'Mg', value: 2, class: 'cation2' },
+            { text: 'Mg<sup>2+</sup>', name: 'Mg', value: 2, class: 'cation2' },
+            
+            // Na+ × 6枚
+            { text: 'Na<sup>+</sup>', name: 'Na', value: 1, class: 'cation1' },
+            { text: 'Na<sup>+</sup>', name: 'Na', value: 1, class: 'cation1' },
+            { text: 'Na<sup>+</sup>', name: 'Na', value: 1, class: 'cation1' },
+            { text: 'Na<sup>+</sup>', name: 'Na', value: 1, class: 'cation1' },
+            { text: 'Na<sup>+</sup>', name: 'Na', value: 1, class: 'cation1' },
+            { text: 'Na<sup>+</sup>', name: 'Na', value: 1, class: 'cation1' },
+            
+            // PO43- × 2枚
+            { text: 'PO<sub>4</sub><sup>3-</sup>', name: 'PO4', value: -3, class: 'anion3' },
+            { text: 'PO<sub>4</sub><sup>3-</sup>', name: 'PO4', value: -3, class: 'anion3' },
+            
+            // O2- × 4枚
+            { text: 'O<sup>2-</sup>', name: 'O', value: -2, class: 'anion2' },
+            { text: 'O<sup>2-</sup>', name: 'O', value: -2, class: 'anion2' },
+            { text: 'O<sup>2-</sup>', name: 'O', value: -2, class: 'anion2' },
+            { text: 'O<sup>2-</sup>', name: 'O', value: -2, class: 'anion2' },
+            
+            // Cl- × 6枚
+            { text: 'Cl<sup>-</sup>', name: 'Cl', value: -1, class: 'anion1' },
+            { text: 'Cl<sup>-</sup>', name: 'Cl', value: -1, class: 'anion1' },
+            { text: 'Cl<sup>-</sup>', name: 'Cl', value: -1, class: 'anion1' },
+            { text: 'Cl<sup>-</sup>', name: 'Cl', value: -1, class: 'anion1' },
+            { text: 'Cl<sup>-</sup>', name: 'Cl', value: -1, class: 'anion1' },
+            { text: 'Cl<sup>-</sup>', name: 'Cl', value: -1, class: 'anion1' }
+        ];
+        
+        let flippedCards = [];
+        let totalMatched = 0;
+        let turns = 0;
+        let lockBoard = false;
+        let currentCharge = 0;
+
+        const grid = document.getElementById('card-grid');
+        const turnsDisplay = document.getElementById('turns');
+        const chargeDisplay = document.getElementById('charge');
+
+        function initGame() {
+            grid.innerHTML = '';
+            flippedCards = [];
+            totalMatched = 0;
+            turns = 0;
+            currentCharge = 0;
+            lockBoard = false;
+            turnsDisplay.textContent = turns;
+            chargeDisplay.textContent = currentCharge;
+
+            const shuffledCards = [...cardsData];
+            for (let i = shuffledCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledCards[i], shuffledCards[j]] = [shuffledCards[j], shuffledCards[i]];
+            }
+
+            shuffledCards.forEach((item) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.value = item.value;
+                card.dataset.class = item.class;
+                card.dataset.name = item.name;
+                
+                const content = document.createElement('span');
+                content.classList.add('content');
+                content.innerHTML = item.text;
+                card.appendChild(content);
+
+                card.addEventListener('click', flipCard);
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard() {
+            if (lockBoard) return;
+            if (this.classList.contains('matched') || this.classList.contains('flipped')) return;
+
+            this.classList.add('flipped', this.dataset.class);
+            flippedCards.push(this);
+
+            currentCharge += parseInt(this.dataset.value);
+            chargeDisplay.textContent = (currentCharge > 0 ? '+' : '') + currentCharge;
+
+            if (flippedCards.length === 1) {
+                turns++;
+                turnsDisplay.textContent = turns;
+            }
+
+            const cations = flippedCards.filter(c => parseInt(c.dataset.value) > 0);
+            const anions = flippedCards.filter(c => parseInt(c.dataset.value) < 0);
+
+            const uniqueCations = [...new Set(cations.map(c => c.dataset.name))];
+            const uniqueAnions = [...new Set(anions.map(c => c.dataset.name))];
+
+            if (uniqueCations.length > 1 || uniqueAnions.length > 1) {
+                unflipCards();
+                return;
+            }
+
+            if (currentCharge === 0) {
+                disableCards();
+            } else {
+                if (Math.abs(currentCharge) >= 4) {
+                    unflipCards();
+                }
+            }
+        }
+
+        function disableCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                flippedCards.forEach(card => {
+                    card.classList.remove('flipped');
+                    card.classList.add('matched');
+                });
+                totalMatched += flippedCards.length;
+                flippedCards = [];
+                currentCharge = 0;
+                chargeDisplay.textContent = currentCharge;
+                lockBoard = false;
+
+                if (totalMatched === cardsData.length) {
+                    alert(`全消し達成！🎉\n完璧な化学パズルでした！\nかかったターン数: ${turns}`);
+                }
+            }, 600);
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                flippedCards.forEach(card => {
+                    card.classList.remove('flipped', card.dataset.class);
+                });
+                flippedCards = [];
+                currentCharge = 0;
+                chargeDisplay.textContent = currentCharge;
+                lockBoard = false;
+            }, 1200);
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
